@@ -1,18 +1,15 @@
 {
   "engineName": "WELL ROXX Game Engine",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "orientation": "landscape",
   "defaultCooldownMs": 300,
   "gridSnap": true,
   "meshyAI": false,
   "externalUploadsOnly": true,
   "supportedFormats": [".glb", ".gltf", ".png", ".jpg", ".mp4"],
-  "defaultAssets": [
-    { "type": "road", "width": 6, "length": 6, "height": 0.15 },
-    { "type": "barrier", "width": 0.4, "length": 6, "height": 0.9 },
-    { "type": "bridge", "width": 6.5, "length": 10, "height": 1.6 },
-    { "type": "house", "width": 5, "length": 4.5, "height": 3.6 },
-    { "type": "tree", "radius": 2, "height": 4.5 },
-    { "type": "block", "width": 2, "length": 2, "height": 2 }
-  ]
+  "hooks": {
+    "colliders": ["none", "road", "wall", "offroad"],
+    "triggers": ["none", "spawn_point", "puncture_zone", "repair_garage", "fuel_station", "light_toggle"],
+    "shaders": ["standard", "asphalt_wet", "glass", "emissive"]
+  }
 }
