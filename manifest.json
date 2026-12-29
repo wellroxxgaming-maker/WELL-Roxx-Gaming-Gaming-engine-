@@ -1,9 +1,13 @@
 {
-  "name": "WELL ROXX Game Engine",
-  "short_name": "WELL ROXX",
-  "start_url": "./index.html",
-  "display": "fullscreen",
-  "orientation": "landscape",
-  "background_color": "#1a1c20",
-  "theme_color": "#23262d"
+  "name": "wellroxx-game-engine",
+  "version": "1.0.0",
+  "description": "WELL ROXX Game Engine",
+  "scripts": {
+    "build": "mkdir -p www && cp index.html manifest.json engine_config.json www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  }
 }
