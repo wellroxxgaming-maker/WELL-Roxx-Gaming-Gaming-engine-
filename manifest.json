@@ -1,0 +1,9 @@
+{
+  "name": "WELL ROXX Game Engine",
+  "short_name": "WELL ROXX",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a1c20",
+  "theme_color": "#23262d"
+}
