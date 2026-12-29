@@ -4,62 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <link rel="manifest" href="manifest.json" />
-  <title>WELL ROXX Game Engine (Unity + Gemini + Firebase)</title>
+  <title>WELL ROXX Game Engine - Unity Style + Hooks</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #1a1c20;
-      color: #e2e4e9;
-      overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
-    }
-
-    #orientation-lock {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #111317;
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      flex-direction: column;
-      gap: 10px;
-      padding: 20px;
-    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #1a1c20; color: #e2e4e9; overflow: hidden; height: 100vh; width: 100vw; display: flex; flex-direction: column; }
+    #orientation-lock { display: none; position: fixed; inset: 0; background: #111317; z-index: 9999; align-items: center; justify-content: center; text-align: center; flex-direction: column; gap: 10px; padding: 20px; }
     @media (orientation: portrait) { #orientation-lock { display: flex; } }
 
-    .topbar {
-      height: 36px;
-      background: #23262d;
-      border-bottom: 1px solid #353a45;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 8px;
-      font-size: 10px;
-      z-index: 30;
-    }
+    .topbar { height: 36px; background: #23262d; border-bottom: 1px solid #353a45; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 10px; z-index: 30; }
     .brand { font-weight: 800; color: #ff6b4a; letter-spacing: 0.4px; margin-right: 6px; }
     .top-group { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
-
-    button, .file-btn {
-      background: #2e323b;
-      color: #e2e4e9;
-      border: 1px solid #424856;
-      padding: 3px 7px;
-      border-radius: 3px;
-      font-size: 10px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      white-space: nowrap;
-    }
+    button, .file-btn { background: #2e323b; color: #e2e4e9; border: 1px solid #424856; padding: 3px 7px; border-radius: 3px; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     button:active, .file-btn:active { background: #3f4552; }
     button.active { background: #2c5d87; border-color: #4da3ff; color: #fff; }
     button.ai-btn { background: #6e40c9; border-color: #a371f7; color: #fff; }
@@ -68,114 +23,28 @@
     button.danger { background: #7a2626; border-color: #c94444; color: #fff; }
 
     .editor-layout { flex: 1; display: flex; flex-direction: row; overflow: hidden; }
-
-    .hierarchy {
-      width: 150px;
-      background: #1f2228;
-      border-right: 1px solid #353a45;
-      display: flex;
-      flex-direction: column;
-      z-index: 15;
-    }
-    .panel-title {
-      background: #282c34;
-      padding: 4px 7px;
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #9ba3b4;
-      border-bottom: 1px solid #353a45;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .hierarchy-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .h-item {
-      padding: 4px 6px;
-      font-size: 10px;
-      border-radius: 3px;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #cfd4df;
-    }
+    .hierarchy { width: 150px; background: #1f2228; border-right: 1px solid #353a45; display: flex; flex-direction: column; z-index: 15; }
+    .panel-title { background: #282c34; padding: 4px 7px; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #9ba3b4; border-bottom: 1px solid #353a45; display: flex; justify-content: space-between; align-items: center; }
+    .hierarchy-list { flex: 1; overflow-y: auto; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+    .h-item { padding: 4px 6px; font-size: 10px; border-radius: 3px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfd4df; }
     .h-item:hover { background: #2c313c; }
     .h-item.selected { background: #2c5d87; color: #fff; font-weight: 600; }
 
     .viewport-wrap { flex: 1; position: relative; overflow: hidden; background: #111317; }
     #viewport { width: 100%; height: 100%; display: block; touch-action: none; }
-
-    #toast {
-      position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(25, 28, 34, 0.94);
-      border: 1px solid #4da3ff;
-      color: #fff;
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 10px;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s;
-      z-index: 25;
-    }
+    #toast { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(25,28,34,0.94); border: 1px solid #4da3ff; color: #fff; padding: 4px 12px; border-radius: 12px; font-size: 10px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 25; }
     #toast.show { opacity: 1; }
 
-    .inspector {
-      width: 235px;
-      background: #1f2228;
-      border-left: 1px solid #353a45;
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-      z-index: 15;
-    }
-    .ins-section {
-      padding: 6px 8px;
-      border-bottom: 1px solid #30343e;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .ins-section h4 {
-      font-size: 9px;
-      color: #ff6b4a;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-    }
-    .vec-row {
-      display: grid;
-      grid-template-columns: 34px 1fr 1fr 1fr;
-      gap: 3px;
-      align-items: center;
-      font-size: 9px;
-      color: #9ba3b4;
-    }
+    .inspector { width: 245px; background: #1f2228; border-left: 1px solid #353a45; display: flex; flex-direction: column; overflow-y: auto; z-index: 15; }
+    .ins-section { padding: 6px 8px; border-bottom: 1px solid #30343e; display: flex; flex-direction: column; gap: 4px; }
+    .ins-section h4 { font-size: 9px; color: #ff6b4a; text-transform: uppercase; letter-spacing: 0.4px; }
+    .vec-row { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; gap: 3px; align-items: center; font-size: 9px; color: #9ba3b4; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-    input[type="number"], input[type="text"], input[type="password"], textarea {
-      background: #14161a;
-      border: 1px solid #3c424f;
-      color: #fff;
-      padding: 3px 5px;
-      border-radius: 3px;
-      font-size: 10px;
-      width: 100%;
-    }
-    textarea { min-height: 44px; resize: vertical; }
+    input[type="number"], input[type="text"], input[type="password"], textarea, select { background: #14161a; border: 1px solid #3c424f; color: #fff; padding: 3px 5px; border-radius: 3px; font-size: 10px; width: 100%; }
+    textarea { min-height: 42px; resize: vertical; }
     input[type="file"] { display: none; }
     .hidden { display: none !important; }
   </style>
-
   <script type="importmap">
     {
       "imports": {
@@ -186,7 +55,6 @@
   </script>
 </head>
 <body>
-
   <div id="orientation-lock">
     <div style="font-size:32px;">📱↻</div>
     <h3>Rotate to Landscape Mode</h3>
@@ -213,7 +81,6 @@
   </div>
 
   <div class="editor-layout">
-    <!-- Left Panel: Hierarchy -->
     <div class="hierarchy" id="hierarchyPanel">
       <div class="panel-title"><span>Hierarchy</span><span id="objCount">0</span></div>
       <div style="padding:4px; display:grid; grid-template-columns:1fr 1fr; gap:3px; border-bottom:1px solid #353a45;">
@@ -222,22 +89,21 @@
         <button data-add="bridge">🌉 Bridge</button>
         <button data-add="house">🏠 House</button>
         <button data-add="tree">🌲 Tree</button>
-        <button data-add="block">⬛ Block</button>
+        <button data-add="signboard">🪧 Sign</button>
+        <button data-add="spawn">🚚 Spawn</button>
+        <button data-add="trigger">⚡ Trigger</button>
       </div>
       <div class="hierarchy-list" id="hierarchyList"></div>
     </div>
 
-    <!-- Center: 3D Viewport -->
     <div class="viewport-wrap">
       <canvas id="viewport"></canvas>
       <div id="toast">WELL ROXX Game Engine Ready</div>
     </div>
 
-    <!-- Right Panel: Inspector + Seamless Repeat + Gemini 1-by-1 Builder + Firebase -->
     <div class="inspector" id="inspectorPanel">
       <div class="panel-title"><span>Inspector</span></div>
 
-      <!-- Transform -->
       <div class="ins-section">
         <h4>Transform (<span id="selLabel">None</span>)</h4>
         <div class="vec-row"><span>Pos</span><input type="number" id="posX" step="0.5" /><input type="number" id="posY" step="0.5" /><input type="number" id="posZ" step="0.5" /></div>
@@ -249,7 +115,49 @@
         </div>
       </div>
 
-      <!-- Seamless Repeat / Overlap -->
+      <div class="ins-section">
+        <h4>Vehicle & Gameplay Hooks</h4>
+        <div class="grid-2" style="font-size:9px; color:#9ba3b4;">
+          <label>Collider Tag
+            <select id="hookCollider">
+              <option value="none">None</option>
+              <option value="road">Road (Smooth)</option>
+              <option value="wall">Wall / Barrier</option>
+              <option value="offroad">Offroad (Shake)</option>
+            </select>
+          </label>
+          <label>Trigger Hook
+            <select id="hookTrigger">
+              <option value="none">None</option>
+              <option value="spawn_point">Vehicle Spawn</option>
+              <option value="puncture_zone">Puncture Zone</option>
+              <option value="repair_garage">Repair Garage</option>
+              <option value="fuel_station">Fuel / Rest</option>
+              <option value="light_toggle">Light On/Off</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="ins-section">
+        <h4>Shader & PBR Metadata</h4>
+        <div class="grid-2" style="font-size:9px; color:#9ba3b4;">
+          <label>Shader Type
+            <select id="metaShader">
+              <option value="standard">Standard PBR</option>
+              <option value="asphalt_wet">Asphalt Wet</option>
+              <option value="glass">Glass</option>
+              <option value="emissive">Emissive Light</option>
+            </select>
+          </label>
+          <label>Fog Density<input type="number" id="metaFog" step="0.001" value="0.006" /></label>
+        </div>
+        <div class="grid-2" style="font-size:9px; color:#9ba3b4;">
+          <label>Roughness<input type="number" id="metaRough" step="0.05" min="0" max="1" value="0.8" /></label>
+          <label>Metalness<input type="number" id="metaMetal" step="0.05" min="0" max="1" value="0.1" /></label>
+        </div>
+      </div>
+
       <div class="ins-section">
         <h4>Seamless Repeat & Overlap</h4>
         <div class="grid-2" style="font-size:9px; color:#9ba3b4;">
@@ -262,25 +170,23 @@
         </div>
       </div>
 
-      <!-- Gemini API 1-by-1 Builder (No Meshy AI) -->
       <div class="ins-section">
         <h4>Gemini AI 1-by-1 Builder</h4>
         <input type="password" id="geminiKey" placeholder="Paste Gemini API Key..." />
-        <textarea id="aiPrompt" placeholder="Describe your code / road layout (e.g. Build a 10-block straight road with seamless side barriers, houses and trees)..."></textarea>
+        <textarea id="aiPrompt" placeholder="Describe your road/map layout..."></textarea>
         <div class="grid-2" style="font-size:9px; color:#9ba3b4;">
           <label>Cooldown (ms)<input type="number" id="buildCooldown" min="50" max="2000" value="300" /></label>
           <button id="aiRunBtn" class="ai-btn" style="align-self:end; justify-content:center;">⚡ Start 1-by-1</button>
         </div>
-        <div id="aiStatus" style="font-size:9px; color:#9ba3b4;">Ready (External uploads only — no Meshy AI)</div>
+        <div id="aiStatus" style="font-size:9px; color:#9ba3b4;">Ready (External uploads — no Meshy AI)</div>
       </div>
 
-      <!-- Firebase Cloud Save/Load -->
       <div class="ins-section">
         <h4>Firebase Cloud API</h4>
         <input type="text" id="fbUrl" placeholder="Firebase RTDB URL (https://...)" />
         <div class="grid-2">
-          <button id="fbSaveBtn" class="fb-btn" style="justify-content:center;">☁ Save Cloud</button>
-          <button id="fbLoadBtn" style="justify-content:center;">☁ Load Cloud</button>
+          <button id="fbSaveBtn" class="fb-btn" style="justify-content:center;">☁ Save</button>
+          <button id="fbLoadBtn" style="justify-content:center;">☁ Load</button>
         </div>
         <div id="fbStatus" style="font-size:9px; color:#9ba3b4;"></div>
       </div>
@@ -294,82 +200,55 @@
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
     if (screen.orientation && screen.orientation.lock) { screen.orientation.lock('landscape').catch(() => {}); }
-
     const toastEl = document.getElementById('toast');
-    function showToast(msg, d = 2200) {
-      toastEl.textContent = msg; toastEl.classList.add('show');
-      clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('show'), d);
-    }
+    function showToast(msg, d = 2200) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('show'), d); }
 
-    // Scene Setup
     const canvas = document.getElementById('viewport');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8bb8d9);
-    scene.fog = new THREE.FogExp2(0x8bb8d9, 0.006);
-
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
-    camera.position.set(22, 18, 26);
-
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8bb8d9);
+    const fog = new THREE.FogExp2(0x8bb8d9, 0.006); scene.fog = fog;
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600); camera.position.set(22, 18, 26);
+    const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
 
     scene.add(new THREE.HemisphereLight(0xdceeff, 0x3b5c3b, 0.9));
-    const sun = new THREE.DirectionalLight(0xfff5e4, 1.4);
-    sun.position.set(30, 45, 25); sun.castShadow = true; scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(300, 300),
-      new THREE.MeshStandardMaterial({ color: 0x3f5e3b, roughness: 0.95 })
-    );
+    const sun = new THREE.DirectionalLight(0xfff5e4, 1.4); sun.position.set(30, 45, 25); sun.castShadow = true; scene.add(sun);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x3f5e3b, roughness: 0.95 }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    const grid = new THREE.GridHelper(200, 100, 0x2c4229, 0x4b7048); grid.position.y = 0.01; scene.add(grid);
 
-    const grid = new THREE.GridHelper(200, 100, 0x2c4229, 0x4b7048);
-    grid.position.y = 0.01; scene.add(grid);
-
-    const sceneObjects = [];
-    let selectedObj = null;
-    let mode = 'select';
-    let isDragging = false;
-    let idCounter = 1;
-    let activeTexture = null;
-
-    const selBox = new THREE.BoxHelper(new THREE.Mesh(), 0xffaa00);
-    selBox.visible = false; scene.add(selBox);
+    const sceneObjects = []; let selectedObj = null, mode = 'select', isDragging = false, idCounter = 1, activeTexture = null;
+    const selBox = new THREE.BoxHelper(new THREE.Mesh(), 0xffaa00); selBox.visible = false; scene.add(selBox);
 
     function createAssetMesh(type) {
       const g = new THREE.Group();
-      const matStd = (color, rough = 0.8) => new THREE.MeshStandardMaterial({ color, map: activeTexture || null, roughness: rough });
-
+      const mat = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, map: activeTexture || null, roughness: r });
       if (type === 'road') {
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(6, 0.15, 6), matStd(0x2b2f36, 0.9));
-        deck.position.y = 0.075; deck.receiveShadow = true;
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.17, 4), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-        stripe.position.y = 0.08; g.add(deck, stripe);
+        const d = new THREE.Mesh(new THREE.BoxGeometry(6, 0.15, 6), mat(0x2b2f36, 0.9)); d.position.y = 0.075; d.receiveShadow = true;
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.17, 4), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); s.position.y = 0.08; g.add(d, s);
       } else if (type === 'barrier') {
-        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 6), matStd(0xcbd5e1, 0.6));
-        wall.position.y = 0.45; wall.castShadow = true; wall.receiveShadow = true; g.add(wall);
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 6), mat(0xcbd5e1, 0.6)); w.position.y = 0.45; w.castShadow = true; g.add(w);
       } else if (type === 'bridge') {
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.6, 10), matStd(0x7f8c8d));
-        deck.position.y = 1.6; deck.castShadow = true;
-        const rL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.9, 10), matStd(0xe2e8f0)); rL.position.set(-3.1, 2.3, 0);
-        const rR = rL.clone(); rR.position.x = 3.1; g.add(deck, rL, rR);
+        const d = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.6, 10), mat(0x7f8c8d)); d.position.y = 1.6;
+        const rL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.9, 10), mat(0xe2e8f0)); rL.position.set(-3.1, 2.3, 0);
+        const rR = rL.clone(); rR.position.x = 3.1; g.add(d, rL, rR);
       } else if (type === 'house') {
-        const walls = new THREE.Mesh(new THREE.BoxGeometry(5, 3.6, 4.5), matStd(0xede9e1));
-        walls.position.y = 1.8; walls.castShadow = true;
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.4, 4), matStd(0x8d3b2b));
-        roof.rotation.y = Math.PI / 4; roof.position.y = 4.8; roof.castShadow = true; g.add(walls, roof);
+        const w = new THREE.Mesh(new THREE.BoxGeometry(5, 3.6, 4.5), mat(0xede9e1)); w.position.y = 1.8;
+        const r = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.4, 4), mat(0x8d3b2b)); r.rotation.y = Math.PI / 4; r.position.y = 4.8; g.add(w, r);
       } else if (type === 'tree') {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.8, 6), matStd(0x5c3a21)); trunk.position.y = 0.9;
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2, 3.2, 7), matStd(0x1e4d2b)); c1.position.y = 2.8;
-        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.5, 7), matStd(0x255e34)); c2.position.y = 4.5; g.add(trunk, c1, c2);
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.8, 6), mat(0x5c3a21)); t.position.y = 0.9;
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2, 3.2, 7), mat(0x1e4d2b)); c1.position.y = 2.8;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.5, 7), mat(0x255e34)); c2.position.y = 4.5; g.add(t, c1, c2);
+      } else if (type === 'signboard') {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3, 6), mat(0x94a3b8)); pole.position.y = 1.5;
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.0, 0.1), mat(0xffffff)); board.position.y = 2.6; g.add(pole, board);
+      } else if (type === 'spawn') {
+        const marker = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 5), new THREE.MeshBasicMaterial({ color: 0x22c55e, wireframe: true })); marker.position.y = 0.2; g.add(marker);
+      } else if (type === 'trigger') {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 4), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35 })); box.position.y = 1; g.add(box);
       } else {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), matStd(0x64748b));
-        b.position.y = 1; b.castShadow = true; g.add(b);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), mat(0x64748b)); b.position.y = 1; g.add(b);
       }
       return g;
     }
@@ -378,43 +257,41 @@
       const obj = customGroup || createAssetMesh(type);
       const id = idCounter++;
       obj.name = name || `${type}_${id}`;
-      obj.userData = { id, type, isEngineObj: true };
+      obj.userData = {
+        id, type, isEngineObj: true,
+        collider: type === 'road' ? 'road' : (type === 'barrier' || type === 'house' ? 'wall' : 'none'),
+        trigger: type === 'spawn' ? 'spawn_point' : (type === 'trigger' ? 'puncture_zone' : 'none'),
+        shader: 'standard', roughness: 0.8, metalness: 0.1
+      };
       obj.position.set(x, y, z); obj.rotation.y = rotY;
-      scene.add(obj); sceneObjects.push(obj);
-      refreshHierarchy(); selectObject(obj);
+      scene.add(obj); sceneObjects.push(obj); refreshHierarchy(); selectObject(obj);
       return obj;
     }
 
     function selectObject(obj) {
       selectedObj = obj;
-      if (!obj) { selBox.visible = false; document.getElementById('selLabel').textContent = 'None'; refreshHierarchy(); return; }
-      selBox.setFromObject(obj); selBox.visible = true;
-      document.getElementById('selLabel').textContent = obj.name;
-      syncInspectorFromObj(); refreshHierarchy();
+      if (!obj) { selBox.visible = false; selLabel.textContent = 'None'; refreshHierarchy(); return; }
+      selBox.setFromObject(obj); selBox.visible = true; selLabel.textContent = obj.name;
+      syncInspector(); refreshHierarchy();
     }
 
-    function syncInspectorFromObj() {
+    function syncInspector() {
       if (!selectedObj) return;
-      document.getElementById('posX').value = selectedObj.position.x.toFixed(2);
-      document.getElementById('posY').value = selectedObj.position.y.toFixed(2);
-      document.getElementById('posZ').value = selectedObj.position.z.toFixed(2);
-      document.getElementById('rotX').value = THREE.MathUtils.radToDeg(selectedObj.rotation.x).toFixed(0);
-      document.getElementById('rotY').value = THREE.MathUtils.radToDeg(selectedObj.rotation.y).toFixed(0);
-      document.getElementById('rotZ').value = THREE.MathUtils.radToDeg(selectedObj.rotation.z).toFixed(0);
-      document.getElementById('scaX').value = selectedObj.scale.x.toFixed(2);
-      document.getElementById('scaY').value = selectedObj.scale.y.toFixed(2);
-      document.getElementById('scaZ').value = selectedObj.scale.z.toFixed(2);
+      posX.value = selectedObj.position.x.toFixed(2); posY.value = selectedObj.position.y.toFixed(2); posZ.value = selectedObj.position.z.toFixed(2);
+      rotX.value = THREE.MathUtils.radToDeg(selectedObj.rotation.x).toFixed(0); rotY.value = THREE.MathUtils.radToDeg(selectedObj.rotation.y).toFixed(0); rotZ.value = THREE.MathUtils.radToDeg(selectedObj.rotation.z).toFixed(0);
+      scaX.value = selectedObj.scale.x.toFixed(2); scaY.value = selectedObj.scale.y.toFixed(2); scaZ.value = selectedObj.scale.z.toFixed(2);
+      hookCollider.value = selectedObj.userData.collider || 'none';
+      hookTrigger.value = selectedObj.userData.trigger || 'none';
+      metaShader.value = selectedObj.userData.shader || 'standard';
+      metaRough.value = selectedObj.userData.roughness ?? 0.8;
+      metaMetal.value = selectedObj.userData.metalness ?? 0.1;
     }
 
     function refreshHierarchy() {
-      const list = document.getElementById('hierarchyList'); list.innerHTML = '';
-      document.getElementById('objCount').textContent = sceneObjects.length;
-      sceneObjects.forEach(obj => {
-        const div = document.createElement('div');
-        div.className = 'h-item' + (obj === selectedObj ? ' selected' : '');
-        div.textContent = obj.name;
-        div.onclick = () => selectObject(obj);
-        list.appendChild(div);
+      hierarchyList.innerHTML = ''; objCount.textContent = sceneObjects.length;
+      sceneObjects.forEach(o => {
+        const d = document.createElement('div'); d.className = 'h-item' + (o === selectedObj ? ' selected' : '');
+        d.textContent = o.name; d.onclick = () => selectObject(o); hierarchyList.appendChild(d);
       });
     }
 
@@ -428,32 +305,30 @@
       });
     });
 
-    // Seamless Repeat & Overlap
-    document.getElementById('applyRepeatBtn').onclick = () => {
+    hookCollider.onchange = () => { if (selectedObj) selectedObj.userData.collider = hookCollider.value; };
+    hookTrigger.onchange = () => { if (selectedObj) selectedObj.userData.trigger = hookTrigger.value; };
+    metaShader.onchange = () => { if (selectedObj) selectedObj.userData.shader = metaShader.value; };
+    metaFog.oninput = () => { fog.density = parseFloat(metaFog.value) || 0.006; };
+    metaRough.oninput = () => { if (selectedObj) { selectedObj.userData.roughness = parseFloat(metaRough.value); selectedObj.traverse(c => { if (c.isMesh && c.material) c.material.roughness = selectedObj.userData.roughness; }); } };
+    metaMetal.oninput = () => { if (selectedObj) { selectedObj.userData.metalness = parseFloat(metaMetal.value); selectedObj.traverse(c => { if (c.isMesh && c.material) c.material.metalness = selectedObj.userData.metalness; }); } };
+
+    applyRepeatBtn.onclick = () => {
       if (!selectedObj) { showToast("Select a road or barrier first!"); return; }
-      const cx = Math.max(1, parseInt(document.getElementById('repX').value) || 1);
-      const cz = Math.max(1, parseInt(document.getElementById('repZ').value) || 1);
-      const gap = parseFloat(document.getElementById('repGap').value) || 0;
-      const box = new THREE.Box3().setFromObject(selectedObj);
-      const size = new THREE.Vector3(); box.getSize(size);
+      const cx = Math.max(1, parseInt(repX.value)||1), cz = Math.max(1, parseInt(repZ.value)||1), gap = parseFloat(repGap.value)||0;
+      const box = new THREE.Box3().setFromObject(selectedObj), size = new THREE.Vector3(); box.getSize(size);
       const bp = selectedObj.position.clone(), br = selectedObj.rotation.y, bt = selectedObj.userData.type;
-      for (let ix = 0; ix < cx; ix++) {
-        for (let iz = 0; iz < cz; iz++) {
-          if (ix === 0 && iz === 0) continue;
-          const clone = selectedObj.clone();
-          const newId = idCounter++;
-          clone.name = `${bt}_tile_${newId}`;
-          clone.userData = { id: newId, type: bt, isEngineObj: true };
-          clone.position.set(bp.x + ix * (size.x + gap), bp.y, bp.z + iz * (size.z + gap));
-          clone.rotation.y = br; scene.add(clone); sceneObjects.push(clone);
-        }
+      for (let ix = 0; ix < cx; ix++) for (let iz = 0; iz < cz; iz++) {
+        if (ix === 0 && iz === 0) continue;
+        const c = selectedObj.clone(); const newId = idCounter++;
+        c.name = `${bt}_tile_${newId}`; c.userData = { ...selectedObj.userData, id: newId };
+        c.position.set(bp.x + ix*(size.x+gap), bp.y, bp.z + iz*(size.z+gap)); c.rotation.y = br;
+        scene.add(c); sceneObjects.push(c);
       }
       refreshHierarchy(); showToast("Seamless Repeat Applied!");
     };
 
-    // Raycaster
     const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), dragPlane = new THREE.Plane(new THREE.Vector3(0,1,0),0), hitPt = new THREE.Vector3();
-    function getNDC(e) { const r = canvas.getBoundingClientRect(); pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1; }
+    function getNDC(e) { const r = canvas.getBoundingClientRect(); pointer.x = ((e.clientX-r.left)/r.width)*2-1; pointer.y = -((e.clientY-r.top)/r.height)*2+1; }
     function findRoot(o) { while (o) { if (o.userData?.isEngineObj) return o; o = o.parent; } return null; }
 
     canvas.addEventListener('pointerdown', (e) => {
@@ -464,147 +339,115 @@
     canvas.addEventListener('pointermove', (e) => {
       if (!isDragging || !selectedObj || mode !== 'select') return; getNDC(e); raycaster.setFromCamera(pointer, camera);
       if (raycaster.ray.intersectPlane(dragPlane, hitPt)) {
-        selectedObj.position.x = Math.round(hitPt.x * 2) / 2; selectedObj.position.z = Math.round(hitPt.z * 2) / 2;
-        selBox.setFromObject(selectedObj); syncInspectorFromObj();
+        selectedObj.position.x = Math.round(hitPt.x*2)/2; selectedObj.position.z = Math.round(hitPt.z*2)/2;
+        selBox.setFromObject(selectedObj); syncInspector();
       }
     });
     canvas.addEventListener('pointerup', () => { isDragging = false; controls.enabled = true; });
 
-    // Top Bar & Hierarchy Controls
-    document.querySelectorAll('[data-add]').forEach(btn => btn.onclick = () => addObject(btn.dataset.add));
-    document.getElementById('modeSelectBtn').onclick = () => { mode = 'select'; modeSelectBtn.classList.add('active'); modeOrbitBtn.classList.remove('active'); };
-    document.getElementById('modeOrbitBtn').onclick = () => { mode = 'orbit'; modeOrbitBtn.classList.add('active'); modeSelectBtn.classList.remove('active'); };
-    document.getElementById('focusSelBtn').onclick = () => {
-      if (!selectedObj) return;
-      controls.target.copy(selectedObj.position);
-      camera.position.set(selectedObj.position.x + 10, selectedObj.position.y + 8, selectedObj.position.z + 10);
-      controls.update();
-    };
-    document.getElementById('dupObjBtn').onclick = () => { if (selectedObj) addObject(selectedObj.userData.type, null, selectedObj.position.x + 2, selectedObj.position.y, selectedObj.position.z, selectedObj.rotation.y, selectedObj.clone()); };
-    document.getElementById('delObjBtn').onclick = () => { if (!selectedObj) return; scene.remove(selectedObj); sceneObjects.splice(sceneObjects.indexOf(selectedObj), 1); selectObject(null); };
-    document.getElementById('toggleHierBtn').onclick = (e) => { hierarchyPanel.classList.toggle('hidden'); e.target.classList.toggle('active'); resize(); };
-    document.getElementById('toggleInsBtn').onclick = (e) => { inspectorPanel.classList.toggle('hidden'); e.target.classList.toggle('active'); resize(); };
+    document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addObject(b.dataset.add));
+    modeSelectBtn.onclick = () => { mode = 'select'; modeSelectBtn.classList.add('active'); modeOrbitBtn.classList.remove('active'); };
+    modeOrbitBtn.onclick = () => { mode = 'orbit'; modeOrbitBtn.classList.add('active'); modeSelectBtn.classList.remove('active'); };
+    focusSelBtn.onclick = () => { if (!selectedObj) return; controls.target.copy(selectedObj.position); camera.position.set(selectedObj.position.x+10, selectedObj.position.y+8, selectedObj.position.z+10); controls.update(); };
+    dupObjBtn.onclick = () => { if (selectedObj) addObject(selectedObj.userData.type, null, selectedObj.position.x+2, selectedObj.position.y, selectedObj.position.z, selectedObj.rotation.y, selectedObj.clone()); };
+    delObjBtn.onclick = () => { if (!selectedObj) return; scene.remove(selectedObj); sceneObjects.splice(sceneObjects.indexOf(selectedObj), 1); selectObject(null); };
+    toggleHierBtn.onclick = (e) => { hierarchyPanel.classList.toggle('hidden'); e.target.classList.toggle('active'); resize(); };
+    toggleInsBtn.onclick = (e) => { inspectorPanel.classList.toggle('hidden'); e.target.classList.toggle('active'); resize(); };
 
-    // External Uploads (.GLB, Photo Texture, Video Screen)
-    const gltfLoader = new GLTFLoader();
-    document.getElementById('glbInput').addEventListener('change', (e) => {
+    glbInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f);
-      gltfLoader.load(url, (gltf) => { addObject('custom_glb', f.name, 0, 0, 0, 0, gltf.scene); URL.revokeObjectURL(url); showToast(`Uploaded: ${f.name}`); });
+      new GLTFLoader().load(url, (gltf) => { addObject('custom_glb', f.name, 0,0,0,0, gltf.scene); URL.revokeObjectURL(url); showToast(`Loaded: ${f.name}`); });
     });
-    document.getElementById('texInput').addEventListener('change', (e) => {
+    texInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       new THREE.TextureLoader().load(URL.createObjectURL(f), (tex) => {
-        activeTexture = tex;
-        if (selectedObj) selectedObj.traverse(c => { if (c.isMesh && c.material) { c.material.map = tex; c.material.needsUpdate = true; } });
-        showToast(`Photo Texture Applied: ${f.name}`);
+        activeTexture = tex; if (selectedObj) selectedObj.traverse(c => { if (c.isMesh && c.material) { c.material.map = tex; c.material.needsUpdate = true; } }); showToast(`Texture: ${f.name}`);
       });
     });
-    document.getElementById('vidInput').addEventListener('change', (e) => {
+    vidInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       const vid = document.createElement('video'); vid.src = URL.createObjectURL(f); vid.loop = true; vid.muted = true; vid.play();
-      const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.VideoTexture(vid), side: THREE.DoubleSide }));
-      screenMesh.position.y = 2.5;
-      addObject('video_screen', f.name, 0, 0, 0, 0, screenMesh);
-      showToast(`Video Placed: ${f.name}`);
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.4), new THREE.MeshBasicMaterial({ map: new THREE.VideoTexture(vid), side: THREE.DoubleSide }));
+      mesh.position.y = 2.5; addObject('video_screen', f.name, 0,0,0,0, mesh); showToast(`Video: ${f.name}`);
     });
 
-    // Serialize / Deserialize Project Data
     function getProjectJSON() {
-      return sceneObjects.map(o => ({
-        name: o.name, type: o.userData.type,
-        px: o.position.x, py: o.position.y, pz: o.position.z,
-        rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z,
-        sx: o.scale.x, sy: o.scale.y, sz: o.scale.z
-      }));
+      return {
+        engine: "WELL ROXX Game Engine", fogDensity: fog.density,
+        objects: sceneObjects.map(o => ({
+          name: o.name, type: o.userData.type,
+          px: o.position.x, py: o.position.y, pz: o.position.z,
+          rx: o.rotation.x, ry: o.rotation.y, rz: o.rotation.z,
+          sx: o.scale.x, sy: o.scale.y, sz: o.scale.z,
+          collider: o.userData.collider, trigger: o.userData.trigger,
+          shader: o.userData.shader, roughness: o.userData.roughness, metalness: o.userData.metalness
+        }))
+      };
     }
-    function loadProjectJSON(items) {
+    function loadProjectJSON(data) {
+      const items = Array.isArray(data) ? data : (data.objects || []);
+      if (data.fogDensity) { fog.density = data.fogDensity; metaFog.value = data.fogDensity; }
       sceneObjects.forEach(o => scene.remove(o)); sceneObjects.length = 0;
       items.forEach(it => {
-        const o = addObject(it.type || 'block', it.name, it.px||0, it.py||0, it.pz||0, it.ry||0);
+        const o = addObject(it.type||'block', it.name, it.px||0, it.py||0, it.pz||0, it.ry||0);
         o.rotation.set(it.rx||0, it.ry||0, it.rz||0); o.scale.set(it.sx||1, it.sy||1, it.sz||1);
+        o.userData.collider = it.collider||'none'; o.userData.trigger = it.trigger||'none';
+        o.userData.shader = it.shader||'standard'; o.userData.roughness = it.roughness??0.8; o.userData.metalness = it.metalness??0.1;
       });
       refreshHierarchy();
     }
 
-    document.getElementById('saveProjBtn').onclick = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(getProjectJSON(), null, 2)], { type: 'application/json' }));
+    saveProjBtn.onclick = () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(getProjectJSON(), null, 2)], { type: 'application/json' }));
       a.download = 'wellroxx_map_project.json'; a.click(); showToast("Project Saved (.json)");
     };
-    document.getElementById('loadProjInput').addEventListener('change', (e) => {
+    loadProjInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader(); r.onload = () => { loadProjectJSON(JSON.parse(r.result)); showToast("Project Loaded!"); }; r.readAsText(f);
     });
-    document.getElementById('exportGlbBtn').onclick = () => {
+    exportGlbBtn.onclick = () => {
       if (!sceneObjects.length) return; const grp = new THREE.Group(); sceneObjects.forEach(o => grp.add(o.clone()));
       new GLTFExporter().parse(grp, (res) => {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([res], { type: 'model/gltf-binary' }));
-        a.download = 'wellroxx_map.glb'; a.click(); showToast("Exported Full Map (.GLB)");
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([res], { type: 'model/gltf-binary' })); a.download = 'wellroxx_map.glb'; a.click();
       }, () => {}, { binary: true });
     };
 
-    // Firebase RTDB Save / Load
-    document.getElementById('fbSaveBtn').onclick = async () => {
-      const url = document.getElementById('fbUrl').value.trim().replace(/\/$/, '');
-      if (!url) { fbStatus.textContent = "Enter Firebase URL."; return; }
-      try {
-        await fetch(`${url}/wellroxx_map.json`, { method: 'PUT', body: JSON.stringify(getProjectJSON()) });
-        fbStatus.textContent = "Saved to Firebase!"; showToast("Cloud Saved!");
-      } catch { fbStatus.textContent = "Firebase save failed."; }
+    fbSaveBtn.onclick = async () => {
+      const u = fbUrl.value.trim().replace(/\/$/, ''); if (!u) return;
+      try { await fetch(`${u}/wellroxx_map.json`, { method: 'PUT', body: JSON.stringify(getProjectJSON()) }); fbStatus.textContent = "Saved to Firebase!"; } catch { fbStatus.textContent = "Save failed."; }
     };
-    document.getElementById('fbLoadBtn').onclick = async () => {
-      const url = document.getElementById('fbUrl').value.trim().replace(/\/$/, '');
-      if (!url) { fbStatus.textContent = "Enter Firebase URL."; return; }
-      try {
-        const res = await fetch(`${url}/wellroxx_map.json`);
-        const data = await res.json();
-        if (Array.isArray(data)) { loadProjectJSON(data); fbStatus.textContent = `Loaded ${data.length} blocks!`; }
-      } catch { fbStatus.textContent = "Firebase load failed."; }
+    fbLoadBtn.onclick = async () => {
+      const u = fbUrl.value.trim().replace(/\/$/, ''); if (!u) return;
+      try { const res = await fetch(`${u}/wellroxx_map.json`); const d = await res.json(); if (d) { loadProjectJSON(d); fbStatus.textContent = "Loaded from Firebase!"; } } catch { fbStatus.textContent = "Load failed."; }
     };
 
-    // Gemini AI 1-by-1 Progressive Block Builder (with Cooldown)
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-    document.getElementById('aiRunBtn').onclick = async () => {
-      const key = document.getElementById('geminiKey').value.trim();
-      const prompt = document.getElementById('aiPrompt').value.trim();
-      const cooldown = Math.max(50, parseInt(document.getElementById('buildCooldown').value) || 300);
-      if (!key || !prompt) { aiStatus.textContent = "Enter Gemini API key + prompt."; return; }
-      aiStatus.textContent = "Asking Gemini for 1-by-1 build script...";
+    aiRunBtn.onclick = async () => {
+      const key = geminiKey.value.trim(), prompt = aiPrompt.value.trim(), cd = Math.max(50, parseInt(buildCooldown.value)||300);
+      if (!key || !prompt) { aiStatus.textContent = "Enter API key + prompt."; return; }
+      aiStatus.textContent = "Asking Gemini...";
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{
-              text: `Return ONLY a raw JSON array of blocks to build sequentially. Types: road (6x6), barrier (0.4x6), bridge (6.5x10), house, tree, block. User description: "${prompt}". Format: [{"type":"road","x":0,"y":0,"z":0,"rotY":0}]. Space roads/barriers seamlessly every 6 units on Z.`
-            }] }]
-          })
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Return ONLY a raw JSON array: [{"type":"road","x":0,"y":0,"z":0,"rotY":0}]. Types: road, barrier, bridge, house, tree, signboard, spawn, trigger. Prompt: "${prompt}". Space road/barrier every 6 units on Z.` }] }] })
         });
         const data = await res.json();
         const layout = JSON.parse((data.candidates?.[0]?.content?.parts?.[0]?.text || "[]").replace(/```json|```/g, '').trim());
         for (let i = 0; i < layout.length; i++) {
-          const it = layout[i];
-          addObject(it.type || 'block', `AI_${it.type}_${i+1}`, Number(it.x)||0, Number(it.y)||0, Number(it.z)||0, Number(it.rotY)||0);
-          aiStatus.textContent = `Building ${i+1}/${layout.length}...`;
-          await sleep(cooldown);
+          const it = layout[i]; addObject(it.type||'block', `AI_${it.type}_${i+1}`, Number(it.x)||0, Number(it.y)||0, Number(it.z)||0, Number(it.rotY)||0);
+          aiStatus.textContent = `Building ${i+1}/${layout.length}...`; await sleep(cd);
         }
-        aiStatus.textContent = `Done! Built ${layout.length} blocks.`;
-        showToast("1-by-1 Build Complete!");
-      } catch { aiStatus.textContent = "AI script failed. Check API key."; }
+        aiStatus.textContent = `Built ${layout.length} blocks!`;
+      } catch { aiStatus.textContent = "AI failed. Check key."; }
     };
 
-    // Starter Seamless Road + Barriers
     for (let i = -2; i <= 2; i++) {
       addObject('road', `Road_${i+3}`, 0, 0, i * 6, 0);
       addObject('barrier', `BarrierL_${i+3}`, -3.2, 0, i * 6, 0);
       addObject('barrier', `BarrierR_${i+3}`, 3.2, 0, i * 6, 0);
     }
 
-    function resize() {
-      const p = canvas.parentElement;
-      renderer.setSize(p.clientWidth, p.clientHeight, false);
-      camera.aspect = p.clientWidth / p.clientHeight;
-      camera.updateProjectionMatrix();
-    }
+    function resize() { const p = canvas.parentElement; renderer.setSize(p.clientWidth, p.clientHeight, false); camera.aspect = p.clientWidth/p.clientHeight; camera.updateProjectionMatrix(); }
     window.addEventListener('resize', resize); resize();
     function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
     animate();
