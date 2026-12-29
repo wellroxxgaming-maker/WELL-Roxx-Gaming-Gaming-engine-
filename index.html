@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json" />
+  <title>3D Architect Engine - Landscape Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1115;
+      color: #e6e9ef;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #orientation-lock {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0b0d11;
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (orientation: portrait) {
+      #orientation-lock { display: flex; }
+    }
+
+    .topbar {
+      height: 40px;
+      background: #171a21;
+      border-bottom: 1px solid #2a2f3a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 13px; color: #4da3ff; letter-spacing: 0.4px; }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+
+    button, .file-btn {
+      background: #232834;
+      color: #e6e9ef;
+      border: 1px solid #353c4d;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    button:active, .file-btn:active { transform: scale(0.96); }
+    button.active { background: #2b6cb0; border-color: #4da3ff; color: #fff; }
+    button.export-btn { background: #1e6b3e; border-color: #34a853; color: #fff; }
+    button.design-btn { background: #c2410c; border-color: #ff6b4a; color: #fff; }
+    button.danger { background: #5a2222; border-color: #9e3838; }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .left-dock {
+      width: 58px;
+      background: #14171d;
+      border-right: 1px solid #2a2f3a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 4px;
+      gap: 8px;
+      z-index: 15;
+    }
+    .left-dock button, .left-dock .file-btn {
+      width: 48px;
+      height: 44px;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 9px;
+      padding: 4px 2px;
+      text-align: center;
+    }
+
+    .workspace {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    #viewport { width: 100%; height: 100%; display: block; }
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      touch-action: none;
+    }
+    #drawCanvas.drawing-mode {
+      pointer-events: auto;
+      background: rgba(15, 17, 21, 0.12);
+      cursor: crosshair;
+    }
+
+    #toast {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(23, 26, 33, 0.94);
+      border: 1px solid #4da3ff;
+      color: #fff;
+      padding: 5px 14px;
+      border-radius: 16px;
+      font-size: 11px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #toast.show { opacity: 1; }
+
+    .side-panel {
+      width: 230px;
+      background: #171a21;
+      border-left: 1px solid #2a2f3a;
+      padding: 8px;
+      overflow-y: auto;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side-panel.hidden { display: none; }
+    .panel-section h4 {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #8b94a5;
+      margin-bottom: 5px;
+      letter-spacing: 0.5px;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .preset-btn { font-size: 10px; padding: 6px 4px; justify-content: center; }
+
+    input[type="text"], input[type="password"] {
+      background: #0f1115;
+      border: 1px solid #353c4d;
+      color: #fff;
+      padding: 5px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      width: 100%;
+    }
+    .light-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1d212b;
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    #mediaModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #mediaModal.open { display: flex; }
+    .modal-box {
+      width: 90%;
+      max-width: 680px;
+      max-height: 85vh;
+      background: #171a21;
+      border: 1px solid #353c4d;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 10px 14px;
+      background: #1d212b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2f3a;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .modal-body {
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .media-card {
+      background: #0f1115;
+      border: 1px solid #2a2f3a;
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .media-card img, .media-card video {
+      width: 100%;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #000;
+    }
+    .media-card span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #c9d1d9;
+    }
+
+    input[type="file"] { display: none; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="orientation-lock">
+    <div style="font-size:32px;">📱↻</div>
+    <h3>Please Rotate to Landscape Mode</h3>
+    <p style="font-size:12px; color:#8b94a5;">This 3D Architect Engine is built exclusively for Landscape mode.</p>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">3D Architect Studio</div>
+    <div class="top-actions">
+      <a href="design.html" class="file-btn design-btn" style="background:#c2410c;border-color:#ff6b4a;color:#fff;">🎨 Design App</a>
+      <button id="openBrowserBtn">🗂 Browser</button>
+      <button id="toggleDrawBtn">✏️ Draw</button>
+      <button id="snapGridBtn" class="active">🧲 Snap</button>
+      <button id="exportSceneBtn" class="export-btn">💾 Export .GLB</button>
+      <button id="togglePanelBtn">📦 Panel</button>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="left-dock">
+      <label class="file-btn">📷<span>Photo</span><input type="file" id="photoUploadInput" accept="image/*" multiple /></label>
+      <label class="file-btn">🎬<span>Video</span><input type="file" id="videoUploadInput" accept="video/*" multiple /></label>
+      <label class="file-btn">🧊<span>.GLB</span><input type="file" id="modelUploadInput" accept=".glb,.gltf" multiple /></label>
+      <button id="addShaderRoadBtn">🛣<span>Road</span></button>
+      <button id="resetCamBtn">🎥<span>View</span></button>
+      <button id="clearSceneBtn" class="danger">🗑<span>Clear</span></button>
+    </div>
+
+    <div class="workspace">
+      <canvas id="viewport"></canvas>
+      <canvas id="drawCanvas"></canvas>
+      <div id="toast">Landscape Engine Ready</div>
+    </div>
+
+    <div class="side-panel" id="sidePanel">
+      <div class="panel-section">
+        <h4>Modular Library (JSON)</h4>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <div class="panel-section">
+        <h4>Lighting Controls</h4>
+        <div id="lightsContainer"></div>
+        <button id="addLightBtn" style="width:100%; justify-content:center;">+ Add Light</button>
+      </div>
+
+      <div class="panel-section">
+        <h4>Gemini AI Vision</h4>
+        <input type="password" id="geminiKey" placeholder="Paste Gemini API Key..." style="margin-bottom:4px;" />
+        <label class="file-btn" style="width:100%; justify-content:center; background:#2b4c7e;">
+          🔍 Analyze Photo with AI
+          <input type="file" id="aiPhotoInput" accept="image/*" />
+        </label>
+        <div id="aiStatus" style="font-size:10px; color:#8b94a5; margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mediaModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Local File & Media Browser (Photos / Videos / 3D)</span>
+        <button id="closeBrowserBtn" class="danger">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <label class="file-btn" style="background:#2b6cb0;">+ Pick Photos<input type="file" id="modalPhotoPick" accept="image/*" multiple /></label>
+          <label class="file-btn" style="background:#6b2b8a;">+ Pick Videos<input type="file" id="modalVideoPick" accept="video/*" multiple /></label>
+          <label class="file-btn" style="background:#1e6b3e;">+ Pick 3D Models<input type="file" id="modalModelPick" accept=".glb,.gltf" multiple /></label>
+        </div>
+        <p style="font-size:11px; color:#8b94a5;">Tap a Photo to use as Texture, a Video to place as Video Screen, or a 3D model to spawn in the scene:</p>
+        <div class="media-grid" id="mediaGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+
+    const ARCHITECT_LIBRARY_JSON = {
+      version: "1.0",
+      gridSize: 1,
+      presets: [
+        { id: "wall_std", name: "Wall (4m)", type: "box", w: 4, h: 3, d: 0.25, color: "#d8d4cc" },
+        { id: "wall_room", name: "Room Wall", type: "box", w: 6, h: 3, d: 0.25, color: "#c9d1d9" },
+        { id: "door_frame", name: "Door Wall", type: "door", w: 3, h: 3, d: 0.25, color: "#8c6239" },
+        { id: "kitchen_blk", name: "Kitchen Set", type: "box", w: 3, h: 0.9, d: 0.8, color: "#5c6773" },
+        { id: "toilet_blk", name: "Toilet Unit", type: "box", w: 1.5, h: 0.8, d: 1.5, color: "#f0f4f8" },
+        { id: "floor_tile", name: "Floor Slab", type: "box", w: 6, h: 0.15, d: 6, color: "#6c757d" },
+        { id: "road_seg", name: "Road Segment", type: "box", w: 4, h: 0.1, d: 10, color: "#2b2f36" },
+        { id: "bridge_seg", name: "Bridge Deck", type: "bridge", w: 4.5, h: 0.5, d: 12, color: "#7f8c8d" }
+      ]
+    };
+
+    let gridSnap = true;
+    let isDrawingMode = false;
+    let customMaterialTexture = null;
+    const placedObjects = [];
+    const sceneLights = [];
+    const localMediaLibrary = [];
+
+    const toastEl = document.getElementById('toast');
+    function showToast(msg, duration = 2200) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove('show'), duration);
+    }
+
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f1115);
+    scene.fog = new THREE.FogExp2(0x0f1115, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
+    camera.position.set(14, 9, 14);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+
+    scene.add(new THREE.GridHelper(60, 60, 0x3b4454, 0x1d222c));
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.1);
+    sunLight.position.set(18, 25, 12);
+    sunLight.castShadow = true;
+    scene.add(sunLight);
+
+    function resize() {
+      const parent = canvas.parentElement;
+      const w = parent.clientWidth;
+      const h = parent.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+
+      const drawCanvas = document.getElementById('drawCanvas');
+      drawCanvas.width = w;
+      drawCanvas.height = h;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const shaderUniforms = { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x282c34) } };
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      shaderUniforms.uTime.value = performance.now() * 0.001;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    const gltfLoader = new GLTFLoader();
+    const mediaModal = document.getElementById('mediaModal');
+    const mediaGrid = document.getElementById('mediaGrid');
+
+    function addFilesToBrowser(fileList, forcedType) {
+      Array.from(fileList).forEach((file) => {
+        const url = URL.createObjectURL(file);
+        localMediaLibrary.push({ name: file.name, type: forcedType, url, file });
+      });
+      renderMediaBrowser();
+      showToast(`Added ${fileList.length} item(s)`);
+    }
+
+    function renderMediaBrowser() {
+      mediaGrid.innerHTML = '';
+      localMediaLibrary.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'media-card';
+        if (item.type === 'photo') {
+          card.innerHTML = `<img src="${item.url}" alt="" /><span>${item.name}</span>`;
+          card.onclick = () => {
+            new THREE.TextureLoader().load(item.url, (tex) => {
+              tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+              customMaterialTexture = tex;
+              mediaModal.classList.remove('open');
+              showToast(`Texture set: ${item.name}`);
+            });
+          };
+        } else if (item.type === 'video') {
+          card.innerHTML = `<video src="${item.url}" muted></video><span>🎬 ${item.name}</span>`;
+          card.onclick = () => {
+            const vid = document.createElement('video');
+            vid.src = item.url; vid.loop = true; vid.muted = true; vid.play();
+            const screenMesh = new THREE.Mesh(
+              new THREE.PlaneGeometry(4, 2.25),
+              new THREE.MeshBasicMaterial({ map: new THREE.VideoTexture(vid), side: THREE.DoubleSide })
+            );
+            screenMesh.position.set(0, 1.8, 0);
+            scene.add(screenMesh); placedObjects.push(screenMesh);
+            mediaModal.classList.remove('open');
+            showToast(`Video placed: ${item.name}`);
+          };
+        } else if (item.type === 'model') {
+          card.innerHTML = `<div style="height:64px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#1d212b;border-radius:4px;">🧊</div><span>${item.name}</span>`;
+          card.onclick = () => {
+            gltfLoader.load(item.url, (gltf) => {
+              scene.add(gltf.scene); placedObjects.push(gltf.scene);
+              mediaModal.classList.remove('open');
+              showToast(`Loaded: ${item.name}`);
+            });
+          };
+        }
+        mediaGrid.appendChild(card);
+      });
+    }
+
+    document.getElementById('openBrowserBtn').onclick = () => mediaModal.classList.add('open');
+    document.getElementById('closeBrowserBtn').onclick = () => mediaModal.classList.remove('open');
+    ['photoUploadInput', 'modalPhotoPick'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { if (e.target.files.length) addFilesToBrowser(e.target.files, 'photo'); mediaModal.classList.add('open'); }));
+    ['videoUploadInput', 'modalVideoPick'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { if (e.target.files.length) addFilesToBrowser(e.target.files, 'video'); mediaModal.classList.add('open'); }));
+    ['modelUploadInput', 'modalModelPick'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { if (e.target.files.length) addFilesToBrowser(e.target.files, 'model'); mediaModal.classList.add('open'); }));
+
+    document.getElementById('exportSceneBtn').onclick = () => {
+      if (placedObjects.length === 0) { showToast("Scene is empty!"); return; }
+      const exporter = new GLTFExporter();
+      const exportGroup = new THREE.Group();
+      placedObjects.forEach(obj => exportGroup.add(obj.clone()));
+      exporter.parse(exportGroup, async (result) => {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        const fileName = `architect_scene_${Date.now()}.glb`;
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'GLB', accept: { 'model/gltf-binary': ['.glb'] } }] });
+            const w = await handle.createWritable(); await w.write(blob); await w.close();
+            showToast(`Saved ${fileName}`); return;
+          } catch (err) { if (err.name === 'AbortError') return; }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = fileName; a.click();
+        URL.revokeObjectURL(url); showToast(`Exported ${fileName}`);
+      }, () => showToast("Export failed"), { binary: true });
+    };
+
+    function snapVal(v) { return gridSnap ? Math.round(v / ARCHITECT_LIBRARY_JSON.gridSize) * ARCHITECT_LIBRARY_JSON.gridSize : v; }
+    function spawnPreset(preset) {
+      const mat = new THREE.MeshStandardMaterial({ color: preset.color, map: customMaterialTexture || null, roughness: 0.7 });
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(preset.w, preset.h, preset.d), mat);
+      mesh.position.y = preset.h / 2; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+      if (preset.type === 'bridge') {
+        const railGeo = new THREE.BoxGeometry(0.15, 0.9, preset.d);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xb0bec5 });
+        const lRail = new THREE.Mesh(railGeo, railMat); lRail.position.set(-preset.w / 2 + 0.1, preset.h + 0.45, 0);
+        const rRail = lRail.clone(); rRail.position.x = preset.w / 2 - 0.1; group.add(lRail, rRail);
+      }
+      if (preset.type === 'door') {
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, preset.d + 0.06), new THREE.MeshStandardMaterial({ color: 0x4e342e }));
+        leaf.position.set(0, 1.1, 0); group.add(leaf);
+      }
+      const offset = (placedObjects.length % 5) * 1.5;
+      group.position.set(snapVal(offset - 3), 0, snapVal(offset - 3));
+      scene.add(group); placedObjects.push(group); showToast(`Added ${preset.name}`);
+    }
+
+    const presetGrid = document.getElementById('presetGrid');
+    ARCHITECT_LIBRARY_JSON.presets.forEach(p => {
+      const btn = document.createElement('button'); btn.className = 'preset-btn'; btn.textContent = p.name; btn.onclick = () => spawnPreset(p); presetGrid.appendChild(btn);
+    });
+
+    document.getElementById('addShaderRoadBtn').onclick = () => {
+      const roadMat = new THREE.ShaderMaterial({
+        uniforms: shaderUniforms,
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vUv; void main() { float lane = step(0.48, vUv.x) * step(vUv.x, 0.52); float dash = step(0.5, fract(vUv.y * 8.0)); float edge = step(0.95, vUv.x) + step(vUv.x, 0.05); vec3 col = mix(uColor, vec3(0.95, 0.85, 0.2), lane * dash); col = mix(col, vec3(0.85), edge); gl_FragColor = vec4(col + sin(vUv.y * 20.0 - uTime * 2.0) * 0.03, 1.0); }`
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5, 22), roadMat);
+      mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, 0.02, 0);
+      scene.add(mesh); placedObjects.push(mesh); showToast("GLSL Road Added!");
+    };
+
+    function addToggleLight(name) {
+      const idx = sceneLights.length + 1;
+      const pointLight = new THREE.PointLight(0xffeedd, 12, 18);
+      pointLight.position.set((Math.random() - 0.5) * 8, 3.2, (Math.random() - 0.5) * 8);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+      pointLight.add(bulb); scene.add(pointLight);
+      sceneLights.push({ id: idx, name: name || `Light ${idx}`, light: pointLight, bulb, isOn: true });
+      renderLightsUI();
+    }
+    function renderLightsUI() {
+      const c = document.getElementById('lightsContainer'); c.innerHTML = '';
+      sceneLights.forEach(item => {
+        const div = document.createElement('div'); div.className = 'light-item';
+        div.innerHTML = `<span>${item.name}</span><button style="padding:2px 7px;background:${item.isOn ? '#2e7d32' : '#4a4e57'};">${item.isOn ? 'ON' : 'OFF'}</button>`;
+        div.querySelector('button').onclick = () => {
+          item.isOn = !item.isOn; item.light.visible = item.isOn;
+          item.bulb.material.color.setHex(item.isOn ? 0xffe066 : 0x333333); renderLightsUI();
+        };
+        c.appendChild(div);
+      });
+    }
+    document.getElementById('addLightBtn').onclick = () => addToggleLight();
+    addToggleLight("Main Lamp");
+
+    const drawCanvas = document.getElementById('drawCanvas');
+    const ctx = drawCanvas.getContext('2d');
+    let points = [], drawing = false;
+    document.getElementById('toggleDrawBtn').onclick = (e) => {
+      isDrawingMode = !isDrawingMode; e.target.classList.toggle('active', isDrawingMode);
+      drawCanvas.classList.toggle('drawing-mode', isDrawingMode); controls.enabled = !isDrawingMode;
+      showToast(isDrawingMode ? "Pencil Mode Active" : "Orbit Mode");
+    };
+    drawCanvas.addEventListener('pointerdown', (e) => {
+      if (!isDrawingMode) return; drawing = true; points = [{ x: e.offsetX, y: e.offsetY }];
+      ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height); ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 3;
+    });
+    drawCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; points.push({ x: e.offsetX, y: e.offsetY }); ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); });
+    drawCanvas.addEventListener('pointerup', () => {
+      if (!drawing) return; drawing = false; ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      if (points.length < 6) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, pathLen = 0;
+      for (let i = 0; i < points.length; i++) {
+        minX = Math.min(minX, points[i].x); maxX = Math.max(maxX, points[i].x);
+        minY = Math.min(minY, points[i].y); maxY = Math.max(maxY, points[i].y);
+        if (i > 0) pathLen += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+      }
+      const w = maxX - minX, h = maxY - minY, scale = 0.04;
+      const isClosed = Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y) < Math.max(w, h) * 0.35;
+      const mat = new THREE.MeshStandardMaterial({ color: 0x4da3ff, map: customMaterialTexture || null, roughness: 0.6 });
+      let mesh;
+      if (!isClosed) { mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(2, pathLen * scale), 2.5, 0.3), mat); mesh.position.y = 1.25; showToast("Snapped: Wall"); }
+      else {
+        const radius = (w + h) * 0.25 * scale;
+        if (Math.abs(pathLen - 2 * Math.PI * ((w + h) * 0.25)) < 2 * Math.PI * ((w + h) * 0.25) * 0.22) {
+          mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 2.5, 24), mat); mesh.position.y = 1.25; showToast("Snapped: Circle");
+        } else {
+          mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1, w * scale), 2.5, Math.max(1, h * scale)), mat); mesh.position.y = 1.25; showToast("Snapped: Room Block");
+        }
+      }
+      mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); placedObjects.push(mesh);
+    });
+
+    document.getElementById('aiPhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0]; const apiKey = document.getElementById('geminiKey').value.trim(); const statusEl = document.getElementById('aiStatus');
+      if (!file || !apiKey) { statusEl.textContent = "Need photo + API key."; return; }
+      statusEl.textContent = "Analyzing...";
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: "Return ONLY JSON: {\"width\":4,\"height\":3,\"depth\":4,\"hexColor\":\"#c0c0c0\"}" }, { inline_data: { mime_type: file.type, data: reader.result.split(',')[1] } }] }] })
+          });
+          const data = await res.json();
+          const spec = JSON.parse((data.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/```json|```/g, '').trim());
+          const aiMesh = new THREE.Mesh(new THREE.BoxGeometry(spec.width || 4, spec.height || 3, spec.depth || 4), new THREE.MeshStandardMaterial({ color: spec.hexColor || '#cccccc' }));
+          aiMesh.position.y = (spec.height || 3) / 2; scene.add(aiMesh); placedObjects.push(aiMesh); statusEl.textContent = "AI Structure Built!";
+        } catch { statusEl.textContent = "Analysis failed."; }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('togglePanelBtn').onclick = () => document.getElementById('sidePanel').classList.toggle('hidden');
+    document.getElementById('snapGridBtn').onclick = (e) => { gridSnap = !gridSnap; e.target.classList.toggle('active', gridSnap); e.target.textContent = gridSnap ? '🧲 Snap' : '🧲 Free'; };
+    document.getElementById('resetCamBtn').onclick = () => { camera.position.set(14, 9, 14); controls.target.set(0, 0, 0); controls.update(); };
+    document.getElementById('clearSceneBtn').onclick = () => { placedObjects.forEach(obj => scene.remove(obj)); placedObjects.length = 0; showToast("Scene Cleared"); };
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json" />
+  <title>3D Architect Engine - Landscape Studio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1115;
+      color: #e6e9ef;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #orientation-lock {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0b0d11;
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (orientation: portrait) {
+      #orientation-lock { display: flex; }
+    }
+
+    .topbar {
+      height: 40px;
+      background: #171a21;
+      border-bottom: 1px solid #2a2f3a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 13px; color: #4da3ff; letter-spacing: 0.4px; }
+    .top-actions { display: flex; gap: 6px; align-items: center; }
+
+    button, .file-btn {
+      background: #232834;
+      color: #e6e9ef;
+      border: 1px solid #353c4d;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    button:active, .file-btn:active { transform: scale(0.96); }
+    button.active { background: #2b6cb0; border-color: #4da3ff; color: #fff; }
+    button.export-btn { background: #1e6b3e; border-color: #34a853; color: #fff; }
+    button.design-btn { background: #c2410c; border-color: #ff6b4a; color: #fff; }
+    button.danger { background: #5a2222; border-color: #9e3838; }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .left-dock {
+      width: 58px;
+      background: #14171d;
+      border-right: 1px solid #2a2f3a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 4px;
+      gap: 8px;
+      z-index: 15;
+    }
+    .left-dock button, .left-dock .file-btn {
+      width: 48px;
+      height: 44px;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 9px;
+      padding: 4px 2px;
+      text-align: center;
+    }
+
+    .workspace {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    #viewport { width: 100%; height: 100%; display: block; }
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      touch-action: none;
+    }
+    #drawCanvas.drawing-mode {
+      pointer-events: auto;
+      background: rgba(15, 17, 21, 0.12);
+      cursor: crosshair;
+    }
+
+    #toast {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(23, 26, 33, 0.94);
+      border: 1px solid #4da3ff;
+      color: #fff;
+      padding: 5px 14px;
+      border-radius: 16px;
+      font-size: 11px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #toast.show { opacity: 1; }
+
+    .side-panel {
+      width: 230px;
+      background: #171a21;
+      border-left: 1px solid #2a2f3a;
+      padding: 8px;
+      overflow-y: auto;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side-panel.hidden { display: none; }
+    .panel-section h4 {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #8b94a5;
+      margin-bottom: 5px;
+      letter-spacing: 0.5px;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .preset-btn { font-size: 10px; padding: 6px 4px; justify-content: center; }
+
+    input[type="text"], input[type="password"] {
+      background: #0f1115;
+      border: 1px solid #353c4d;
+      color: #fff;
+      padding: 5px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      width: 100%;
+    }
+    .light-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1d212b;
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    #mediaModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #mediaModal.open { display: flex; }
+    .modal-box {
+      width: 90%;
+      max-width: 680px;
+      max-height: 85vh;
+      background: #171a21;
+      border: 1px solid #353c4d;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 10px 14px;
+      background: #1d212b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2f3a;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .modal-body {
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .media-card {
+      background: #0f1115;
+      border: 1px solid #2a2f3a;
+      border-radius: 6px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .media-card img, .media-card video {
+      width: 100%;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #000;
+    }
+    .media-card span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #c9d1d9;
+    }
+
+    input[type="file"] { display: none; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="orientation-lock">
+    <div style="font-size:32px;">📱↻</div>
+    <h3>Please Rotate to Landscape Mode</h3>
+    <p style="font-size:12px; color:#8b94a5;">This 3D Architect Engine is built exclusively for Landscape mode.</p>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">3D Architect Studio</div>
+    <div class="top-actions">
+      <a href="design.html" class="file-btn design-btn" style="background:#c2410c;border-color:#ff6b4a;color:#fff;">🎨 Design App</a>
+      <button id="openBrowserBtn">🗂 Browser</button>
+      <button id="toggleDrawBtn">✏️ Draw</button>
+      <button id="snapGridBtn" class="active">🧲 Snap</button>
+      <button id="exportSceneBtn" class="export-btn">💾 Export .GLB</button>
+      <button id="togglePanelBtn">📦 Panel</button>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="left-dock">
+      <label class="file-btn">📷<span>Photo</span><input type="file" id="photoUploadInput" accept="image/*" multiple /></label>
+      <label class="file-btn">🎬<span>Video</span><input type="file" id="videoUploadInput" accept="video/*" multiple /></label>
+      <label class="file-btn">🧊<span>.GLB</span><input type="file" id="modelUploadInput" accept=".glb,.gltf" multiple /></label>
+      <button id="addShaderRoadBtn">🛣<span>Road</span></button>
+      <button id="resetCamBtn">🎥<span>View</span></button>
+      <button id="clearSceneBtn" class="danger">🗑<span>Clear</span></button>
+    </div>
+
+    <div class="workspace">
+      <canvas id="viewport"></canvas>
+      <canvas id="drawCanvas"></canvas>
+      <div id="toast">Landscape Engine Ready</div>
+    </div>
+
+    <div class="side-panel" id="sidePanel">
+      <div class="panel-section">
+        <h4>Modular Library (JSON)</h4>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <div class="panel-section">
+        <h4>Lighting Controls</h4>
+        <div id="lightsContainer"></div>
+        <button id="addLightBtn" style="width:100%; justify-content:center;">+ Add Light</button>
+      </div>
+
+      <div class="panel-section">
+        <h4>Gemini AI Vision</h4>
+        <input type="password" id="geminiKey" placeholder="Paste Gemini API Key..." style="margin-bottom:4px;" />
+        <label class="file-btn" style="width:100%; justify-content:center; background:#2b4c7e;">
+          🔍 Analyze Photo with AI
+          <input type="file" id="aiPhotoInput" accept="image/*" />
+        </label>
+        <div id="aiStatus" style="font-size:10px; color:#8b94a5; margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mediaModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Local File & Media Browser (Photos / Videos / 3D)</span>
+        <button id="closeBrowserBtn" class="danger">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <label class="file-btn" style="background:#2b6cb0;">+ Pick Photos<input type="file" id="modalPhotoPick" accept="image/*" multiple /></label>
+          <label class="file-btn" style="background:#6b2b8a;">+ Pick Videos<input type="file" id="modalVideoPick" accept="video/*" multiple /></label>
+          <label class="file-btn" style="background:#1e6b3e;">+ Pick 3D Models<input type="file" id="modalModelPick" accept=".glb,.gltf" multiple /></label>
+        </div>
+        <p style="font-size:11px; color:#8b94a5;">Tap a Photo to use as Texture, a Video to place as Video Screen, or a 3D model to spawn in the scene:</p>
+        <div class="media-grid" id="mediaGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+
+    const ARCHITECT_LIBRARY_JSON = {
+      version: "1.0",
+      gridSize: 1,
+      presets: [
+        { id: "wall_std", name: "Wall (4m)", type: "box", w: 4, h: 3, d: 0.25, color: "#d8d4cc" },
+        { id: "wall_room", name: "Room Wall", type: "box", w: 6, h: 3, d: 0.25, color: "#c9d1d9" },
+        { id: "door_frame", name: "Door Wall", type: "door", w: 3, h: 3, d: 0.25, color: "#8c6239" },
+        { id: "kitchen_blk", name: "Kitchen Set", type: "box", w: 3, h: 0.9, d: 0.8, color: "#5c6773" },
+        { id: "toilet_blk", name: "Toilet Unit", type: "box", w: 1.5, h: 0.8, d: 1.5, color: "#f0f4f8" },
+        { id: "floor_tile", name: "Floor Slab", type: "box", w: 6, h: 0.15, d: 6, color: "#6c757d" },
+        { id: "road_seg", name: "Road Segment", type: "box", w: 4, h: 0.1, d: 10, color: "#2b2f36" },
+        { id: "bridge_seg", name: "Bridge Deck", type: "bridge", w: 4.5, h: 0.5, d: 12, color: "#7f8c8d" }
+      ]
+    };
+
+    let gridSnap = true;
+    let isDrawingMode = false;
+    let customMaterialTexture = null;
+    const placedObjects = [];
+    const sceneLights = [];
+    const localMediaLibrary = [];
+
+    const toastEl = document.getElementById('toast');
+    function showToast(msg, duration = 2200) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove('show'), duration);
+    }
+
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f1115);
+    scene.fog = new THREE.FogExp2(0x0f1115, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
+    camera.position.set(14, 9, 14);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+
+    scene.add(new THREE.GridHelper(60, 60, 0x3b4454, 0x1d222c));
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.1);
+    sunLight.position.set(18, 25, 12);
+    sunLight.castShadow = true;
+    scene.add(sunLight);
+
+    function resize() {
+      const parent = canvas.parentElement;
+      const w = parent.clientWidth;
+      const h = parent.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+
+      const drawCanvas = document.getElementById('drawCanvas');
+      drawCanvas.width = w;
+      drawCanvas.height = h;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const shaderUniforms = { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x282c34) } };
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      shaderUniforms.uTime.value = performance.now() * 0.001;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    const gltfLoader = new GLTFLoader();
+    const mediaModal = document.getElementById('mediaModal');
+    const mediaGrid = document.getElementById('mediaGrid');
+
+    function addFilesToBrowser(fileList, forcedType) {
+      Array.from(fileList).forEach((file) => {
+        const url = URL.createObjectURL(file);
+        localMediaLibrary.push({ name: file.name, type: forcedType, url, file });
+      });
+      renderMediaBrowser();
+      showToast(`Added ${fileList.length} item(s)`);
+    }
+
+    function renderMediaBrowser() {
+      mediaGrid.innerHTML = '';
+      localMediaLibrary.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'media-card';
+        if (item.type === 'photo') {
+          card.innerHTML = `<img src="${item.url}" alt="" /><span>${item.name}</span>`;
+          card.onclick = () => {
+            new THREE.TextureLoader().load(item.url, (tex) => {
+              tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+              customMaterialTexture = tex;
+              mediaModal.classList.remove('open');
+              showToast(`Texture set: ${item.name}`);
+            });
+          };
+        } else if (item.type === 'video') {
+          card.innerHTML = `<video src="${item.url}" muted></video><span>🎬 ${item.name}</span>`;
+          card.onclick = () => {
+            const vid = document.createElement('video');
+            vid.src = item.url; vid.loop = true; vid.muted = true; vid.play();
+            const screenMesh = new THREE.Mesh(
+              new THREE.PlaneGeometry(4, 2.25),
+              new THREE.MeshBasicMaterial({ map: new THREE.VideoTexture(vid), side: THREE.DoubleSide })
+            );
+            screenMesh.position.set(0, 1.8, 0);
+            scene.add(screenMesh); placedObjects.push(screenMesh);
+            mediaModal.classList.remove('open');
+            showToast(`Video placed: ${item.name}`);
+          };
+        } else if (item.type === 'model') {
+          card.innerHTML = `<div style="height:64px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#1d212b;border-radius:4px;">🧊</div><span>${item.name}</span>`;
+          card.onclick = () => {
+            gltfLoader.load(item.url, (gltf) => {
+              scene.add(gltf.scene); placedObjects.push(gltf.scene);
+              mediaModal.classList.remove('open');
+              showToast(`Loaded: ${item.name}`);
+            });
+          };
+        }
+        mediaGrid.appendChild(card);
+      });
+    }
+
+    document.getElementById('openBrowserBtn').onclick = () => mediaModal.classList.add('open');
+    document.getElementById('closeBrowserBtn').onclick = () => mediaModal.classList.remove('open');
+    ['photoUploadInput', 'modalPhotoPick'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { if (e.target.files.length) addFilesToBrowser(e.target.files, 'photo'); mediaModal.classList.add('open'); }));
+    ['videoUploadInput', 'modalVideoPick'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { if (e.target.files.length) addFilesToBrowser(e.target.files, 'video'); mediaModal.classList.add('open'); }));
+    ['modelUploadInput', 'modalModelPick'].forEach(id => document.getElementById(id).addEventListener('change', (e) => { if (e.target.files.length) addFilesToBrowser(e.target.files, 'model'); mediaModal.classList.add('open'); }));
+
+    document.getElementById('exportSceneBtn').onclick = () => {
+      if (placedObjects.length === 0) { showToast("Scene is empty!"); return; }
+      const exporter = new GLTFExporter();
+      const exportGroup = new THREE.Group();
+      placedObjects.forEach(obj => exportGroup.add(obj.clone()));
+      exporter.parse(exportGroup, async (result) => {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        const fileName = `architect_scene_${Date.now()}.glb`;
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'GLB', accept: { 'model/gltf-binary': ['.glb'] } }] });
+            const w = await handle.createWritable(); await w.write(blob); await w.close();
+            showToast(`Saved ${fileName}`); return;
+          } catch (err) { if (err.name === 'AbortError') return; }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = fileName; a.click();
+        URL.revokeObjectURL(url); showToast(`Exported ${fileName}`);
+      }, () => showToast("Export failed"), { binary: true });
+    };
+
+    function snapVal(v) { return gridSnap ? Math.round(v / ARCHITECT_LIBRARY_JSON.gridSize) * ARCHITECT_LIBRARY_JSON.gridSize : v; }
+    function spawnPreset(preset) {
+      const mat = new THREE.MeshStandardMaterial({ color: preset.color, map: customMaterialTexture || null, roughness: 0.7 });
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(preset.w, preset.h, preset.d), mat);
+      mesh.position.y = preset.h / 2; mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+      if (preset.type === 'bridge') {
+        const railGeo = new THREE.BoxGeometry(0.15, 0.9, preset.d);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xb0bec5 });
+        const lRail = new THREE.Mesh(railGeo, railMat); lRail.position.set(-preset.w / 2 + 0.1, preset.h + 0.45, 0);
+        const rRail = lRail.clone(); rRail.position.x = preset.w / 2 - 0.1; group.add(lRail, rRail);
+      }
+      if (preset.type === 'door') {
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, preset.d + 0.06), new THREE.MeshStandardMaterial({ color: 0x4e342e }));
+        leaf.position.set(0, 1.1, 0); group.add(leaf);
+      }
+      const offset = (placedObjects.length % 5) * 1.5;
+      group.position.set(snapVal(offset - 3), 0, snapVal(offset - 3));
+      scene.add(group); placedObjects.push(group); showToast(`Added ${preset.name}`);
+    }
+
+    const presetGrid = document.getElementById('presetGrid');
+    ARCHITECT_LIBRARY_JSON.presets.forEach(p => {
+      const btn = document.createElement('button'); btn.className = 'preset-btn'; btn.textContent = p.name; btn.onclick = () => spawnPreset(p); presetGrid.appendChild(btn);
+    });
+
+    document.getElementById('addShaderRoadBtn').onclick = () => {
+      const roadMat = new THREE.ShaderMaterial({
+        uniforms: shaderUniforms,
+        vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vUv; void main() { float lane = step(0.48, vUv.x) * step(vUv.x, 0.52); float dash = step(0.5, fract(vUv.y * 8.0)); float edge = step(0.95, vUv.x) + step(vUv.x, 0.05); vec3 col = mix(uColor, vec3(0.95, 0.85, 0.2), lane * dash); col = mix(col, vec3(0.85), edge); gl_FragColor = vec4(col + sin(vUv.y * 20.0 - uTime * 2.0) * 0.03, 1.0); }`
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5, 22), roadMat);
+      mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, 0.02, 0);
+      scene.add(mesh); placedObjects.push(mesh); showToast("GLSL Road Added!");
+    };
+
+    function addToggleLight(name) {
+      const idx = sceneLights.length + 1;
+      const pointLight = new THREE.PointLight(0xffeedd, 12, 18);
+      pointLight.position.set((Math.random() - 0.5) * 8, 3.2, (Math.random() - 0.5) * 8);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+      pointLight.add(bulb); scene.add(pointLight);
+      sceneLights.push({ id: idx, name: name || `Light ${idx}`, light: pointLight, bulb, isOn: true });
+      renderLightsUI();
+    }
+    function renderLightsUI() {
+      const c = document.getElementById('lightsContainer'); c.innerHTML = '';
+      sceneLights.forEach(item => {
+        const div = document.createElement('div'); div.className = 'light-item';
+        div.innerHTML = `<span>${item.name}</span><button style="padding:2px 7px;background:${item.isOn ? '#2e7d32' : '#4a4e57'};">${item.isOn ? 'ON' : 'OFF'}</button>`;
+        div.querySelector('button').onclick = () => {
+          item.isOn = !item.isOn; item.light.visible = item.isOn;
+          item.bulb.material.color.setHex(item.isOn ? 0xffe066 : 0x333333); renderLightsUI();
+        };
+        c.appendChild(div);
+      });
+    }
+    document.getElementById('addLightBtn').onclick = () => addToggleLight();
+    addToggleLight("Main Lamp");
+
+    const drawCanvas = document.getElementById('drawCanvas');
+    const ctx = drawCanvas.getContext('2d');
+    let points = [], drawing = false;
+    document.getElementById('toggleDrawBtn').onclick = (e) => {
+      isDrawingMode = !isDrawingMode; e.target.classList.toggle('active', isDrawingMode);
+      drawCanvas.classList.toggle('drawing-mode', isDrawingMode); controls.enabled = !isDrawingMode;
+      showToast(isDrawingMode ? "Pencil Mode Active" : "Orbit Mode");
+    };
+    drawCanvas.addEventListener('pointerdown', (e) => {
+      if (!isDrawingMode) return; drawing = true; points = [{ x: e.offsetX, y: e.offsetY }];
+      ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height); ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); ctx.strokeStyle = '#4da3ff'; ctx.lineWidth = 3;
+    });
+    drawCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; points.push({ x: e.offsetX, y: e.offsetY }); ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); });
+    drawCanvas.addEventListener('pointerup', () => {
+      if (!drawing) return; drawing = false; ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      if (points.length < 6) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, pathLen = 0;
+      for (let i = 0; i < points.length; i++) {
+        minX = Math.min(minX, points[i].x); maxX = Math.max(maxX, points[i].x);
+        minY = Math.min(minY, points[i].y); maxY = Math.max(maxY, points[i].y);
+        if (i > 0) pathLen += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+      }
+      const w = maxX - minX, h = maxY - minY, scale = 0.04;
+      const isClosed = Math.hypot(points[0].x - points[points.length - 1].x, points[0].y - points[points.length - 1].y) < Math.max(w, h) * 0.35;
+      const mat = new THREE.MeshStandardMaterial({ color: 0x4da3ff, map: customMaterialTexture || null, roughness: 0.6 });
+      let mesh;
+      if (!isClosed) { mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(2, pathLen * scale), 2.5, 0.3), mat); mesh.position.y = 1.25; showToast("Snapped: Wall"); }
+      else {
+        const radius = (w + h) * 0.25 * scale;
+        if (Math.abs(pathLen - 2 * Math.PI * ((w + h) * 0.25)) < 2 * Math.PI * ((w + h) * 0.25) * 0.22) {
+          mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 2.5, 24), mat); mesh.position.y = 1.25; showToast("Snapped: Circle");
+        } else {
+          mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.max(1, w * scale), 2.5, Math.max(1, h * scale)), mat); mesh.position.y = 1.25; showToast("Snapped: Room Block");
+        }
+      }
+      mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh); placedObjects.push(mesh);
+    });
+
+    document.getElementById('aiPhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0]; const apiKey = document.getElementById('geminiKey').value.trim(); const statusEl = document.getElementById('aiStatus');
+      if (!file || !apiKey) { statusEl.textContent = "Need photo + API key."; return; }
+      statusEl.textContent = "Analyzing...";
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: "Return ONLY JSON: {\"width\":4,\"height\":3,\"depth\":4,\"hexColor\":\"#c0c0c0\"}" }, { inline_data: { mime_type: file.type, data: reader.result.split(',')[1] } }] }] })
+          });
+          const data = await res.json();
+          const spec = JSON.parse((data.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/```json|```/g, '').trim());
+          const aiMesh = new THREE.Mesh(new THREE.BoxGeometry(spec.width || 4, spec.height || 3, spec.depth || 4), new THREE.MeshStandardMaterial({ color: spec.hexColor || '#cccccc' }));
+          aiMesh.position.y = (spec.height || 3) / 2; scene.add(aiMesh); placedObjects.push(aiMesh); statusEl.textContent = "AI Structure Built!";
+        } catch { statusEl.textContent = "Analysis failed."; }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('togglePanelBtn').onclick = () => document.getElementById('sidePanel').classList.toggle('hidden');
+    document.getElementById('snapGridBtn').onclick = (e) => { gridSnap = !gridSnap; e.target.classList.toggle('active', gridSnap); e.target.textContent = gridSnap ? '🧲 Snap' : '🧲 Free'; };
+    document.getElementById('resetCamBtn').onclick = () => { camera.position.set(14, 9, 14); controls.target.set(0, 0, 0); controls.update(); };
+    document.getElementById('clearSceneBtn').onclick = () => { placedObjects.forEach(obj => scene.remove(obj)); placedObjects.length = 0; showToast("Scene Cleared"); };
+  </script>
+</body>
+</html>
