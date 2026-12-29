@@ -1,0 +1,26 @@
+name: Build WELL ROXX Game Engine
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Web Build Folder
+        run: |
+          mkdir -p dist
+          if [ -f "index.html" ]; then cp index.html dist/; fi
+          if [ -f "manifest.json" ]; then cp manifest.json dist/; fi
+          if [ -f "engine_config.json" ]; then cp engine_config.json dist/; fi
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wellroxx-game-engine-build
+          path: dist/
